@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Hobo Tracking - ĐHBK Hà Nội</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon.svg">
+  <meta name="theme-color" content="#991B1B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HoboTracking">
+
+  <link rel="stylesheet" href="./css/fonts.css">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+<div id="app-container">
+
+  <!-- =========================================================================
+       1. MÀN HÌNH CHÍNH (HOME DASHBOARD)
+       ========================================================================= -->
+  <div id="home-screen" class="view-screen active">
+    <div class="header-bar" style="margin:-14px -14px 14px -14px; position:static;">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+      </svg>
+      <div class="header-title">HOBO TRACKING</div>
+      <div style="font-size:11px; font-weight:700; opacity:0.9; background:rgba(255,255,255,0.18); padding:3px 8px; border-radius:6px;">HUST</div>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <h1 class="page-heading">Tổng quan học tập &amp; Học bổng</h1>
+      <p class="page-subheading" style="margin-bottom:0;">Theo dõi điểm số, tiến độ môn học và dự báo khả năng đạt KKHT</p>
+    </div>
+
+    <div id="pwa-install-banner" class="pwa-banner" style="display:none;">
+      <div style="flex:1; font-size:12px;">Cài đặt Hobo Tracking lên điện thoại để mở nhanh và dùng offline.</div>
+      <button id="btn-pwa-install" class="btn btn-sm btn-primary" style="background:#B91C1C;">Cài đặt</button>
+    </div>
+
+    <div id="ios-install-banner" style="display:none; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:12px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#1E40AF;">
+      <strong>Để cài app lên iPhone:</strong> Bấm nút <strong>Chia sẻ</strong> ở thanh dưới của Safari, sau đó chọn <strong>"Thêm vào MH chính" (Add to Home Screen)</strong>.
+    </div>
+
+    <!-- Chọn nhanh học kỳ & quản lý dữ liệu -->
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span style="font-size:12px; font-weight:700; color:#475569;">Học kỳ:</span>
+        <select id="home-semester-select" class="form-control" style="width:auto; padding:4px 8px; font-weight:bold;"></select>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sm btn-outline" onclick="AppController.exportJsonBackup()">Sao lưu</button>
+        <button class="btn btn-sm btn-outline" onclick="AppController.triggerImportJson()">Khôi phục</button>
+        <button class="btn btn-sm btn-outline" onclick="AppController.resetSampleData()">Dữ liệu mẫu</button>
+        <input type="file" id="home-import-file" accept=".json,application/json" style="display:none;" onchange="AppController.handleImportJsonFile(this)">
+      </div>
+    </div>
+
+    <!-- Thẻ tóm tắt trên cùng -->
+    <div class="card hero-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <span id="home-sem-badge" style="font-size:11px; font-weight:800; color:#FECACA; background:rgba(255,255,255,0.14); padding:3px 9px; border-radius:12px;">KỲ HIỆN TẠI: 2025.2</span>
+        <span id="home-cum-credits" style="font-size:12px; font-weight:700; opacity:0.9;">Tích lũy: 24 TC</span>
+      </div>
+
+      <div class="hero-stats-grid">
+        <div class="hero-stat-tile">
+          <div class="hero-stat-label">GPA KỲ</div>
+          <div id="home-gpa" class="hero-stat-value">3.60</div>
+        </div>
+        <div class="hero-stat-tile">
+          <div class="hero-stat-label">CPA TÍCH LŨY</div>
+          <div id="home-cpa" class="hero-stat-value">3.52</div>
+        </div>
+        <div class="hero-stat-tile">
+          <div class="hero-stat-label">ĐIỂM RÈN LUYỆN</div>
+          <div id="home-tp" class="hero-stat-value hero-stat-value--md">85 / 100</div>
+        </div>
+        <div class="hero-stat-tile">
+          <div class="hero-stat-label">HB KHẢ DĨ NHẤT</div>
+          <div id="home-scholarship" class="hero-stat-value hero-stat-value--sch">Loại B (~70%)</div>
+        </div>
+      </div>
+
+      <div id="home-alert-bar" class="hero-alert-bar">
+        <span id="home-alert-label" class="hero-alert-label">Nhắc nhở:</span>
+        <span id="home-alert-text" class="hero-alert-text">Đang kiểm tra tiến độ...</span>
+      </div>
+    </div>
+
+    <!-- Widget Trạng thái nhanh -->
+    <div id="lockscreen-widget-card" class="card" style="border:1.5px solid #059669; background:#FFFFFF;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-size:11px; font-weight:800; color:#64748B; letter-spacing:0.4px;">TRẠNG THÁI NHANH</span>
+        <span id="widget-status-badge" style="font-size:10px; font-weight:800; color:white; background:#059669; padding:2px 9px; border-radius:10px;">AN TOÀN</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px;">
+        <div><span style="color:#64748B;">GPA:</span> <strong id="widget-gpa" style="font-size:16px; color:#0F172A;">3.60</strong> <span style="color:#CBD5E1; margin:0 4px;">|</span> <span style="color:#64748B;">ĐRL:</span> <strong id="widget-tp" style="font-size:16px; color:#0F172A;">85</strong></div>
+        <div id="widget-scholarship" style="font-weight:700; color:#1E40AF;">Loại B (~70%)</div>
+      </div>
+      <div id="widget-alert-box" class="widget-alert-box">
+        <span id="widget-alert">Không có bài tập cận kề.</span>
+      </div>
+    </div>
+
+    <!-- Danh mục 4 tính năng -->
+    <h2 class="section-heading">Danh mục chức năng</h2>
+
+    <div class="features-grid">
+      <div class="card feature-card" role="button" tabindex="0" onclick="AppRouter.navigateTo('gpa-screen')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();AppRouter.navigateTo('gpa-screen');}">
+        <div class="icon-box">
+          <svg viewBox="0 0 24 24">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </div>
+        <div style="flex:1;">
+          <div class="feature-title">Công cụ tính GPA</div>
+          <div class="feature-desc">Tính GPA, CPA, điểm thi cần đạt và thử kịch bản xấu</div>
+        </div>
+        <div style="color:#991B26; font-weight:700;">&gt;</div>
+      </div>
+
+      <div class="card feature-card" role="button" tabindex="0" onclick="AppRouter.navigateTo('progress-screen')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();AppRouter.navigateTo('progress-screen');}">
+        <div class="icon-box">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+        </div>
+        <div style="flex:1;">
+          <div class="feature-title">Theo dõi tiến độ môn học</div>
+          <div class="feature-desc">Đánh giá mức hiểu bài từng chương và BTVN</div>
+        </div>
+        <div style="color:#991B26; font-weight:700;">&gt;</div>
+      </div>
+
+      <div class="card feature-card" role="button" tabindex="0" onclick="AppRouter.navigateTo('training-screen')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();AppRouter.navigateTo('training-screen');}">
+        <div class="icon-box">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="6"></circle>
+            <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"></path>
+          </svg>
+        </div>
+        <div style="flex:1;">
+          <div class="feature-title">Điểm rèn luyện</div>
+          <div class="feature-desc">5 nhóm tiêu chí, tự chấm và gợi ý hoạt động</div>
+        </div>
+        <div style="color:#991B26; font-weight:700;">&gt;</div>
+      </div>
+
+      <div class="card feature-card" role="button" tabindex="0" onclick="AppRouter.navigateTo('scholarship-screen')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();AppRouter.navigateTo('scholarship-screen');}">
+        <div class="icon-box">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+            <path d="M4 22h16"></path>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+          </svg>
+        </div>
+        <div style="flex:1;">
+          <div class="feature-title">Học bổng &amp; Dự báo</div>
+          <div class="feature-desc">Đối chiếu KKHT A/B/C, checklist hồ sơ và ước lượng xác suất</div>
+        </div>
+        <div style="color:#991B26; font-weight:700;">&gt;</div>
+      </div>
+    </div>
+
+    <!-- Biểu đồ xu hướng GPA qua các kỳ -->
+    <h2 class="section-heading">Xu hướng điểm qua các kỳ</h2>
+    <div class="card">
+      <div id="home-gpa-trend-chart"></div>
+    </div>
+  </div>
+
+
+  <!-- =========================================================================
+       2. MÀN HÌNH CÔNG CỤ TÍNH GPA
+       ========================================================================= -->
+  <div id="gpa-screen" class="view-screen">
+    <div class="header-bar" style="margin:-14px -14px 14px -14px;">
+      <button class="btn-back" onclick="AppRouter.navigateTo('home-screen')">&lt;</button>
+      <div class="header-title">Công cụ tính GPA</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="font-size:12px; font-weight:700; color:#475569;">Học kỳ:</span>
+          <select id="gpa-semester-select" class="form-control" style="width:auto; padding:4px 8px; font-weight:bold;"></select>
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="AppController.promptAddSemester()">+ Kỳ mới</button>
+      </div>
+
+      <div class="gpa-circle-wrap">
+        <div class="gpa-circle-outer">
+          <div style="font-size:11px; font-weight:700; color:#64748B;">GPA KỲ</div>
+          <div id="gpa-circle-number" class="gpa-big-score">3.60</div>
+          <div id="gpa-rank-sub" class="gpa-score-sub">Xuất sắc (A)</div>
+        </div>
+        <div class="cpa-pill-row">
+          <div id="gpa-cpa-badge" class="cpa-pill">CPA: 3.52</div>
+          <div id="gpa-total-credits-badge" class="cpa-pill">Tổng TC: 17</div>
+        </div>
+        <div id="gpa-grade-distribution" style="font-size:11px; color:#475569; margin-top:8px; text-align:center;"></div>
+      </div>
+    </div>
+
+    <h2 class="section-heading">Chi tiết học phần trong kỳ</h2>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+        <div style="font-weight:800; font-size:14px; color:#1E293B;">Các môn học</div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm btn-secondary" onclick="AppController.cloneCoursesFromPreviousSemester()">Sao chép kỳ trước</button>
+          <button class="btn btn-sm btn-primary" onclick="AppController.openAddCourseModal()">+ Thêm môn</button>
+        </div>
+      </div>
+
+      <input type="text" id="gpa-search-input" class="form-control" placeholder="Tìm mã hoặc tên môn học..." style="margin-bottom:8px; padding:6px 10px; font-size:12px;">
+
+      <div style="overflow-x:auto;">
+        <table class="gpa-table">
+          <thead>
+            <tr>
+              <th>Các môn học</th>
+              <th>ĐQT</th>
+              <th style="color:#991B1B;">ĐCK</th>
+              <th>ĐHP</th>
+              <th>Thang 4</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="gpa-course-table-body"></tbody>
+        </table>
+      </div>
+      <div style="font-size:11px; color:#64748B; font-style:italic; margin-top:8px;">* ĐCK có dấu (*) là điểm dự kiến cho môn chưa thi.</div>
+    </div>
+
+    <div class="card" style="background:#EFF6FF; border:1px solid #BFDBFE;">
+      <div style="font-weight:800; font-size:13px; color:#1E40AF; margin-bottom:8px;">Công cụ dự báo điểm và mô phỏng mục tiêu</div>
+
+      <div style="background:white; padding:10px; border-radius:8px; margin-bottom:8px;">
+        <div style="font-size:12px; font-weight:700; margin-bottom:6px;">1. Chọn mục tiêu để tính điểm CK tối thiểu:</div>
+        <div style="display:flex; gap:8px;">
+          <select id="gpa-target-objective" class="form-control" style="flex:1;">
+            <option value="3.60">Học bổng Loại A (GPA >= 3.60)</option>
+            <option value="3.20">Học bổng Loại B (GPA >= 3.20)</option>
+            <option value="2.50">Học bổng Loại C (GPA >= 2.50)</option>
+            <option value="3.80">Mục tiêu GPA 3.80</option>
+            <option value="4.00">Mục tiêu GPA 4.00</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="AppController.calculateRequiredFinalExam()">Tính toán</button>
+        </div>
+        <div id="gpa-required-result-box" style="display:none; font-size:12px; margin-top:8px; padding:8px; background:#F8FAFC; border-radius:6px; line-height:1.4;"></div>
+      </div>
+
+      <div style="background:white; padding:10px; border-radius:8px; margin-bottom:8px;">
+        <div style="font-size:12px; font-weight:700; margin-bottom:6px;">2. Nếu các môn chưa thi được X điểm:</div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input type="number" id="gpa-whatif-score" class="form-control" value="8.0" min="0" max="10" step="0.5" style="width:70px; text-align:center;">
+          <button class="btn btn-secondary btn-sm" onclick="AppController.simulateWhatIf()">Dự báo GPA</button>
+          <span id="gpa-whatif-result" style="font-weight:bold; font-size:12px; color:#059669;"></span>
+        </div>
+      </div>
+
+      <div style="background:#FFF1F2; border:1px solid #FECDD3; padding:10px; border-radius:8px;">
+        <div style="font-size:12px; font-weight:800; color:#BE123C; margin-bottom:6px;">3. Thử kịch bản xấu (Mô phỏng rủi ro khi bị điểm kém):</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+          <select id="worst-case-course-select" class="form-control" style="flex:2; min-width:140px;"></select>
+          <select id="worst-case-grade-select" class="form-control" style="flex:1; min-width:90px;">
+            <option value="C">Điểm C (2.0)</option>
+            <option value="D">Điểm D (1.0)</option>
+            <option value="F">Điểm F (0.0)</option>
+          </select>
+          <button class="btn btn-sm btn-primary" style="background:#BE123C;" onclick="AppController.handleSimulateWorstCase()">Xem hậu quả</button>
+        </div>
+        <div id="worst-case-result-box" style="display:none; font-size:12px; margin-top:8px; padding:8px; background:white; border-radius:6px; line-height:1.4; border:1px solid #FDA4AF;"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =========================================================================
+       3. MÀN HÌNH THEO DÕI TIẾN ĐỘ
+       ========================================================================= -->
+  <div id="progress-screen" class="view-screen">
+    <div class="header-bar" style="margin:-14px -14px 14px -14px;">
+      <button class="btn-back" onclick="AppRouter.navigateTo('home-screen')">&lt;</button>
+      <div class="header-title">Theo dõi tiến độ</div>
+    </div>
+
+    <div class="card" style="background:#FEF3C7; border:1px solid #FCD34D;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div style="font-size:13px; font-weight:800; color:#92400E;">Tóm tắt tiến độ học tập</div>
+        <div id="prog-completed-stats" style="font-size:11px; font-weight:bold; color:#78350F;">Hoàn thành: 0/0</div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:12px;">
+        <div>
+          <div style="color:#78350F; font-size:11px;">Bài chưa làm:</div>
+          <div id="prog-pending-count" style="font-weight:bold; color:#B45309;">0 bài</div>
+        </div>
+        <div style="border-left:1px solid #FDE68A; padding-left:10px;">
+          <div style="color:#78350F; font-size:11px;">Môn có mức hiểu thấp nhất:</div>
+          <div id="prog-lowest-course" style="font-weight:bold; color:#DC2626;">Chưa có đánh giá</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input type="text" id="prog-search-input" class="form-control" placeholder="Tìm môn học..." style="flex:1; padding:6px 10px; font-size:12px;">
+      <select id="prog-filter-select" class="form-control" style="width:140px; padding:6px 8px; font-size:12px;">
+        <option value="ALL">Tất cả môn</option>
+        <option value="PENDING_HW">Còn BTVN</option>
+        <option value="LOW_UNDERSTAND">Hiểu &lt; 60%</option>
+      </select>
+    </div>
+
+    <h2 class="section-heading">Danh sách môn học</h2>
+    <div id="prog-courses-list"></div>
+  </div>
+
+
+  <!-- =========================================================================
+       4. MÀN HÌNH ĐIỂM RÈN LUYỆN
+       ========================================================================= -->
+  <div id="training-screen" class="view-screen">
+    <div class="header-bar" style="margin:-14px -14px 14px -14px;">
+      <button class="btn-back" onclick="AppRouter.navigateTo('home-screen')">&lt;</button>
+      <div class="header-title">Điểm rèn luyện</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-weight:800; font-size:14px;">Điểm rèn luyện</span>
+        <span id="tp-score-ratio" style="font-weight:900; font-size:16px; color:#991B1B;">89 / 100</span>
+      </div>
+      <div class="progress-bar-bg" style="margin-bottom:10px;">
+        <div id="tp-progress-fill" class="progress-bar-fill" style="width:89%;"></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:11px; text-align:center; margin-bottom:8px;">
+        <div>Kỳ này: <input type="number" id="tp-input-current" class="form-control" style="padding:4px; text-align:center; font-weight:bold;"></div>
+        <div>Kỳ trước: <input type="number" id="tp-input-prev" class="form-control" style="padding:4px; text-align:center;"></div>
+        <div>Mục tiêu: <input type="number" id="tp-input-target" class="form-control" style="padding:4px; text-align:center; font-weight:bold; color:#1E40AF;"></div>
+      </div>
+      <button class="btn btn-sm btn-secondary btn-block" onclick="AppController.saveTrainingPointInputs()">Lưu điểm rèn luyện</button>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-bottom:14px;">
+      <button class="btn btn-secondary" style="flex:1;" onclick="AppController.promptAddNewActivity()">+ Bổ sung hoạt động</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="AppController.openSelfGradingModal()">Tự chấm điểm</button>
+    </div>
+
+    <div class="card" style="background:#F8FAFC; border:1px solid #CBD5E1;">
+      <div style="font-weight:800; font-size:13px; color:#1E293B; margin-bottom:6px;">Thông báo hoạt động</div>
+      <div id="tp-notifications-list"></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800; font-size:13px; color:#334155; text-align:center; margin-bottom:8px;">Phân bổ theo 5 nhóm tiêu chí (Tối đa 100đ)</div>
+      <div id="tp-pie-container"></div>
+    </div>
+
+    <div class="card" style="background:#FEF2F2; border:1px solid #FECACA;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-weight:800; font-size:14px; color:#991B1B;">Bạn còn thiếu...</span>
+        <span id="tp-missing-title" style="font-size:11px; font-weight:bold; color:#DC2626;">Thiếu 1 điểm</span>
+      </div>
+      <div style="font-size:11px; color:#7F1D1D; font-style:italic; margin-bottom:8px;">Gợi ý hoạt động (ưu tiên điểm cao, tốn ít thời gian):</div>
+      <div id="tp-suggested-activities"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div style="font-weight:800; font-size:13px;">Danh sách hoạt động ngoại khóa</div>
+        <select id="tp-activity-filter" class="form-control" style="width:120px; padding:4px; font-size:11px;">
+          <option value="ALL">Tất cả</option>
+          <option value="DONE">Đã tham gia</option>
+          <option value="PLANNED">Dự định</option>
+        </select>
+      </div>
+      <div id="tp-all-activities-list"></div>
+    </div>
+  </div>
+
+
+  <!-- =========================================================================
+       5. MÀN HÌNH HỌC BỔNG VÀ DỰ BÁO
+       ========================================================================= -->
+  <div id="scholarship-screen" class="view-screen">
+    <div class="header-bar" style="margin:-14px -14px 14px -14px;">
+      <button class="btn-back" onclick="AppRouter.navigateTo('home-screen')">&lt;</button>
+      <div class="header-title">Học bổng &amp; Dự báo</div>
+      <div style="font-size:11px; color:#FDE68A; font-weight:bold;">(Ước lượng)</div>
+    </div>
+
+    <h2 class="section-heading">Danh sách học bổng</h2>
+    <div style="display:flex; justify-content:flex-end; align-items:center; margin-bottom:10px;">
+      <button class="btn btn-sm btn-primary" onclick="AppController.promptAddScholarship()">+ Thêm học bổng</button>
+    </div>
+
+    <div id="sch-list-container"></div>
+
+    <div class="card" style="border:2px solid #991B1B;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div>
+          <div id="sch-detail-title" style="font-weight:900; font-size:15px; color:#991B1B;">Học bổng KKHT</div>
+          <div style="font-size:11px; color:#64748B;">Xét tự động theo điểm kỳ này và ĐRL (Ước lượng)</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:16px; background:#F8FAFC; padding:8px 12px; border-radius:8px; margin-bottom:10px;">
+        <div>GPA: <strong id="sch-detail-gpa" style="font-size:15px; color:#1E293B;">3.60</strong></div>
+        <div>Điểm rèn luyện: <strong id="sch-detail-tp" style="font-size:15px; color:#1E293B;">85</strong></div>
+      </div>
+
+      <table class="gpa-table" style="margin-bottom:12px;">
+        <thead>
+          <tr>
+            <th style="text-align:left;">Loại</th>
+            <th>GPA</th>
+            <th>ĐRL</th>
+            <th>Khả năng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-weight:700;">Loại A</td>
+            <td id="sch-check-a-gpa">✓ (>= 3.6)</td>
+            <td id="sch-check-a-tp">✗ (Thiếu 5đ)</td>
+            <td id="sch-prob-a" style="font-weight:bold;">0%</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700;">Loại B</td>
+            <td id="sch-check-b-gpa">✓ (>= 3.2)</td>
+            <td id="sch-check-b-tp">✓ (>= 80)</td>
+            <td id="sch-prob-b" style="font-weight:bold; color:#2563EB;">70%</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700;">Loại C</td>
+            <td id="sch-check-c-gpa">✓ (>= 2.5)</td>
+            <td id="sch-check-c-tp">✓ (>= 70)</td>
+            <td id="sch-prob-c" style="font-weight:bold; color:#059669;">90%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="background:#FEF3C7; border:1px solid #FDE68A; border-radius:10px; padding:10px; font-size:12px; line-height:1.4; margin-bottom:10px;">
+        <div style="font-weight:800; color:#92400E; margin-bottom:4px;">Kết luận &amp; Đánh giá (Ước lượng):</div>
+        <div id="sch-conclusion-text" style="color:#78350F; margin-bottom:6px;"></div>
+        <div id="sch-action-advice" style="font-weight:bold; color:#B45309; border-top:1px dashed #FCD34D; padding-top:6px;"></div>
+      </div>
+
+      <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px; font-size:12px;">
+        <div style="font-weight:700; color:#334155; margin-bottom:6px;">Cấu hình xét ĐRL &amp; Điểm chuẩn tham khảo:</div>
+        <select id="sch-tp-strategy-select" class="form-control" style="font-size:12px; padding:6px; margin-bottom:8px;">
+          <option value="LOWER_OF_TWO">Thấp hơn của 2 kỳ (Mặc định - giả định)</option>
+          <option value="AVERAGE">Trung bình cộng 2 kỳ (giả định)</option>
+          <option value="CURRENT">Chỉ lấy kỳ này (giả định)</option>
+        </select>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-size:11px; color:#475569;">Điểm chuẩn GPA:</span>
+          <input type="number" id="sch-benchmark-gpa" class="form-control" value="3.40" min="0" max="4" step="0.05" style="width:68px; padding:4px; text-align:center;">
+          <span style="font-size:11px; color:#475569;">ĐRL:</span>
+          <input type="number" id="sch-benchmark-tp" class="form-control" value="85" min="0" max="100" step="1" style="width:58px; padding:4px; text-align:center;">
+          <button class="btn btn-sm btn-secondary" onclick="AppController.applyBenchmarkInputs()">Áp dụng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- MODAL: THÊM / CHỈNH SỬA MÔN HỌC -->
+<div id="course-modal" class="modal-overlay">
+  <div class="modal-content">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 id="modal-course-title" style="font-size:16px; font-weight:800; color:#1E293B;">Thêm môn học</h3>
+      <button onclick="AppController.closeCourseModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">X</button>
+    </div>
+
+    <div class="form-group">
+      <label>Mã học phần:</label>
+      <input type="text" id="course-code" class="form-control" placeholder="Ví dụ: MI1121, ME2016E">
+    </div>
+
+    <div class="form-group">
+      <label>Tên môn học:</label>
+      <input type="text" id="course-name" class="form-control" placeholder="Ví dụ: Giải tích II, Vẽ kỹ thuật">
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="form-group">
+        <label>Số tín chỉ (&gt;0):</label>
+        <input type="number" id="course-credits" class="form-control" value="3" min="1" max="12">
+      </div>
+      <div class="form-group">
+        <label>Trọng số QT - CK (%):</label>
+        <select id="course-weights" class="form-control" style="margin-bottom:6px;">
+          <option value="30-70">30-70 (30% QT - 70% CK)</option>
+          <option value="40-60">40-60 (40% QT - 60% CK)</option>
+          <option value="50-50">50-50 (50% QT - 50% CK)</option>
+          <option value="custom">Tùy chỉnh</option>
+        </select>
+        <div style="display:flex; gap:4px; margin-bottom:6px;">
+          <button type="button" class="btn btn-sm btn-outline" style="padding:2px 6px; font-size:10px;" onclick="AppController.setPresetWeight('30-70')">30-70</button>
+          <button type="button" class="btn btn-sm btn-outline" style="padding:2px 6px; font-size:10px;" onclick="AppController.setPresetWeight('40-60')">40-60</button>
+          <button type="button" class="btn btn-sm btn-outline" style="padding:2px 6px; font-size:10px;" onclick="AppController.setPresetWeight('50-50')">50-50</button>
+          <button type="button" class="btn btn-sm btn-outline" style="padding:2px 6px; font-size:10px;" onclick="AppController.setPresetWeight('custom')">Tùy chỉnh</button>
+        </div>
+        <div id="course-custom-weights-row" style="display:none; grid-template-columns:1fr 1fr; gap:6px;">
+          <input type="number" id="course-custom-mid-weight" class="form-control" placeholder="QT %" min="0" max="100" value="30" style="padding:4px; text-align:center;">
+          <input type="number" id="course-custom-final-weight" class="form-control" placeholder="CK %" min="0" max="100" value="70" style="padding:4px; text-align:center;">
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="form-group">
+        <label>Điểm quá trình (ĐQT):</label>
+        <input type="number" id="course-midterm" class="form-control" placeholder="0 - 10" min="0" max="10" step="0.1">
+      </div>
+      <div class="form-group">
+        <label>Điểm cuối kỳ (ĐCK):</label>
+        <input type="number" id="course-final" class="form-control" placeholder="Trống nếu chưa thi" min="0" max="10" step="0.1">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Điểm CK dự kiến (nếu chưa thi):</label>
+      <input type="number" id="course-expected-final" class="form-control" placeholder="Tùy chọn (0 - 10)" min="0" max="10" step="0.1">
+    </div>
+
+    <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+      <input type="checkbox" id="course-gpa-flag" checked>
+      <label for="course-gpa-flag" style="margin:0; cursor:pointer;">Tính môn học này vào GPA</label>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:16px;">
+      <button class="btn btn-secondary btn-block" onclick="AppController.closeCourseModal()">Hủy</button>
+      <button class="btn btn-primary btn-block" onclick="AppController.saveCourseForm()">Lưu môn học</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: TỰ CHẤM ĐIỂM RÈN LUYỆN -->
+<div id="self-grade-modal" class="modal-overlay">
+  <div class="modal-content">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 style="font-size:16px; font-weight:800; color:#1E293B;">Tự chấm điểm rèn luyện</h3>
+      <button onclick="AppController.closeSelfGradingModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">X</button>
+    </div>
+    <div id="self-grade-inputs"></div>
+    <div style="display:flex; gap:10px; margin-top:16px;">
+      <button class="btn btn-secondary btn-block" onclick="AppController.closeSelfGradingModal()">Hủy</button>
+      <button class="btn btn-primary btn-block" onclick="AppController.applySelfGrading()">Lưu điểm tự chấm</button>
+    </div>
+  </div>
+</div>
+
+<script src="./js/config.js"></script>
+<script src="./js/model.js"></script>
+<script src="./js/calculation.js"></script>
+<script src="./js/storage.js"></script>
+<script src="./js/controller.js"></script>
+<script src="./js/app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.PieChart?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="vn.edu.hust.hobotracking.controller.TrainingPointController"
+            prefWidth="560.0" prefHeight="840.0" stylesheets="@../css/styles.css">
+
+    <!-- Header Bar -->
+    <top>
+        <VBox spacing="0">
+            <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="header-bar">
+                <Button fx:id="btnBack" text="&lt;" styleClass="back-button" onAction="#handleBack"/>
+                <Label text="Điểm rèn luyện" styleClass="header-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnNotification" text="Thông báo (1)" style="-fx-background-color: rgba(255,255,255,0.22); -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 15; -fx-cursor: hand;" onAction="#handleViewNotifications"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <!-- Main Content Area -->
+    <center>
+        <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-padding: 0;">
+            <VBox alignment="TOP_CENTER" style="-fx-padding: 16;">
+            <VBox spacing="14.0" maxWidth="820.0">
+
+                <!-- Progress Bar Card -->
+                <VBox styleClass="card" spacing="10.0">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="Điểm rèn luyện" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblScoreRatio" text="89 / 100" style="-fx-font-size: 16px; -fx-font-weight: 800; -fx-text-fill: #991B1B;"/>
+                    </HBox>
+
+                    <ProgressBar fx:id="progressTrainingPoint" progress="0.89" prefHeight="18.0" maxWidth="Infinity"/>
+
+                    <!-- Nhập kỳ này, kỳ trước, điểm mục tiêu -->
+                    <HBox spacing="10.0" alignment="CENTER_LEFT" style="-fx-padding: 4 0 0 0;">
+                        <Label text="Kỳ này:" style="-fx-font-size: 11px;"/>
+                        <TextField fx:id="txtCurrentTp" prefWidth="50.0" text="89" style="-fx-alignment: CENTER;"/>
+
+                        <Label text="Kỳ trước:" style="-fx-font-size: 11px;"/>
+                        <TextField fx:id="txtPreviousTp" prefWidth="50.0" text="85" style="-fx-alignment: CENTER;"/>
+
+                        <Label text="Mục tiêu:" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #1E40AF;"/>
+                        <TextField fx:id="txtTargetTp" prefWidth="50.0" text="90" style="-fx-alignment: CENTER; -fx-font-weight: bold;"/>
+
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Lưu điểm" styleClass="btn-secondary" onAction="#handleSaveInputs"/>
+                    </HBox>
+                </VBox>
+
+                <!-- 2 Action Buttons -->
+                <HBox spacing="12.0">
+                    <Button text="Bổ sung hoạt động ngoại khóa" styleClass="btn-secondary" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#handleAddNewActivity"/>
+                    <Button text="Tự chấm điểm" styleClass="btn-primary" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#handleSelfGrading"/>
+                </HBox>
+
+                <!-- Box "Thông báo (1)" -->
+                <VBox styleClass="card" spacing="8.0" style="-fx-background-color: #F8FAFC; -fx-border-color: #CBD5E1; -fx-border-radius: 10;">
+                    <HBox alignment="CENTER_LEFT" spacing="6.0">
+                        <Label text="Thông báo" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+                        <Label fx:id="lblNotiBadge" text="(1)" style="-fx-font-weight: bold; -fx-text-fill: #991B1B;"/>
+                    </HBox>
+                    <VBox fx:id="notificationListBox" spacing="6.0"/>
+                </VBox>
+
+                <!-- Biểu đồ tròn & Chi tiết 5 nhóm tiêu chí -->
+                <VBox styleClass="card" spacing="10.0" alignment="CENTER">
+                    <Label text="Phân bổ điểm theo 5 nhóm tiêu chí (Tối đa 100đ)" style="-fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                    <PieChart fx:id="pieChartCriteria" prefHeight="220.0" legendSide="BOTTOM" labelsVisible="true"/>
+                    <VBox fx:id="criteriaBarsBox" spacing="6.0" maxWidth="Infinity" style="-fx-padding: 6 0 0 0;"/>
+                </VBox>
+
+                <!-- Card "Bạn còn thiếu..." -->
+                <VBox styleClass="card" spacing="10.0" style="-fx-background-color: #FEF2F2; -fx-border-color: #FECACA; -fx-border-radius: 10;">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="Bạn còn thiếu..." style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #991B1B;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblMissingScoreText" text="Thiếu 1 điểm để đạt mục tiêu (90đ)" style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #DC2626;"/>
+                    </HBox>
+
+                    <Label text="Gợi ý hoạt động bổ sung (ưu tiên điểm cao, tốn ít thời gian):" style="-fx-font-size: 11px; -fx-text-fill: #7F1D1D; -fx-font-style: italic;"/>
+
+                    <VBox fx:id="suggestedActivitiesBox" spacing="8.0"/>
+                </VBox>
+
+                <!-- Danh sách hoạt động ngoại khóa chi tiết -->
+                <VBox styleClass="card" spacing="10.0">
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="Danh sách hoạt động ngoại khóa" style="-fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <ComboBox fx:id="comboActivityFilter" prefWidth="130.0"/>
+                        <Button text="+ Thêm" styleClass="btn-success" onAction="#handleAddNewActivity"/>
+                    </HBox>
+
+                    <VBox fx:id="activitiesListBox" spacing="8.0"/>
+                </VBox>
+
+            </VBox>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+</BorderPane>

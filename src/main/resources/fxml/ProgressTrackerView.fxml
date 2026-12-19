@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="vn.edu.hust.hobotracking.controller.ProgressTrackerController"
+            prefWidth="560.0" prefHeight="820.0" stylesheets="@../css/styles.css">
+
+    <!-- Header Bar -->
+    <top>
+        <VBox spacing="0">
+            <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="header-bar">
+                <Button fx:id="btnBack" text="&lt;" styleClass="back-button" onAction="#handleBack"/>
+                <Label text="Theo dõi tiến độ" styleClass="header-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblSemesterName" text="Kỳ 2025.2" style="-fx-text-fill: white; -fx-font-weight: bold;"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <!-- Main Content Area -->
+    <center>
+        <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-padding: 0;">
+            <VBox alignment="TOP_CENTER" style="-fx-padding: 16;">
+            <VBox spacing="14.0" maxWidth="820.0">
+
+                <!-- Tóm tắt trên đầu màn hình -->
+                <VBox styleClass="card" spacing="8.0" style="-fx-background-color: #FEF3C7; -fx-border-color: #FCD34D; -fx-border-radius: 10; -fx-background-radius: 10;">
+                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                        <Label text="Tóm tắt tiến độ học tập" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #92400E;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblCompletedStats" text="Hoàn thành: 5/7 BTVN" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #78350F;"/>
+                    </HBox>
+                    <HBox spacing="16.0" alignment="CENTER_LEFT">
+                        <VBox spacing="2.0">
+                            <Label text="Bài chưa làm:" style="-fx-font-size: 11px; -fx-text-fill: #78350F;"/>
+                            <Label fx:id="lblPendingHomework" text="2 bài chưa hoàn thành" style="-fx-font-weight: bold; -fx-text-fill: #B45309; -fx-font-size: 13px;"/>
+                        </VBox>
+                        <Separator orientation="VERTICAL"/>
+                        <VBox spacing="2.0">
+                            <Label text="Môn có mức hiểu thấp nhất:" style="-fx-font-size: 11px; -fx-text-fill: #78350F;"/>
+                            <Label fx:id="lblLowestUnderstanding" text="ME2016E: Vẽ kỹ thuật (57%)" style="-fx-font-weight: bold; -fx-text-fill: #DC2626; -fx-font-size: 13px;"/>
+                        </VBox>
+                    </HBox>
+                </VBox>
+
+                <!-- Thanh tìm kiếm & lọc môn -->
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <TextField fx:id="txtSearch" promptText="Tìm môn học..." HBox.hgrow="ALWAYS"/>
+                    <ComboBox fx:id="comboFilter" prefWidth="170.0"/>
+                </HBox>
+
+                <!-- Tiêu đề "Các môn học" -->
+                <HBox alignment="CENTER_LEFT" style="-fx-padding: 2 0 0 2;">
+                    <Label text="Các môn học" style="-fx-font-size: 16px; -fx-font-weight: 800; -fx-text-fill: #1E293B;"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Bấm vào từng môn để mở rộng/thu gọn" style="-fx-font-size: 11px; -fx-text-fill: #64748B; -fx-font-style: italic;"/>
+                </HBox>
+
+                <!-- Danh sách các môn học dạng Accordion / TitledPane mở rộng -->
+                <VBox fx:id="coursesContainer" spacing="12.0"/>
+
+            </VBox>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+</BorderPane>

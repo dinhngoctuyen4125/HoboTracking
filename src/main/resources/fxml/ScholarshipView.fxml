@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="vn.edu.hust.hobotracking.controller.ScholarshipController"
+            prefWidth="560.0" prefHeight="840.0" stylesheets="@../css/styles.css">
+
+    <!-- Header Bar -->
+    <top>
+        <VBox spacing="0">
+            <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="header-bar">
+                <Button fx:id="btnBack" text="&lt;" styleClass="back-button" onAction="#handleBack"/>
+                <Label text="Học bổng &amp; Dự báo" styleClass="header-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="(Ước lượng)" style="-fx-text-fill: #FDE68A; -fx-font-size: 11px; -fx-font-weight: bold;"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <!-- Main Content Area -->
+    <center>
+        <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-padding: 0;">
+            <VBox alignment="TOP_CENTER" style="-fx-padding: 16;">
+            <VBox spacing="14.0" maxWidth="820.0">
+
+                <!-- Danh sách học bổng -->
+                <VBox styleClass="card" spacing="10.0">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="Danh sách học bổng &amp; Checklist hồ sơ" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="+ Thêm học bổng" styleClass="btn-secondary" onAction="#handleAddNewScholarship"/>
+                    </HBox>
+
+                    <VBox fx:id="scholarshipListBox" spacing="10.0"/>
+                </VBox>
+
+                <!-- Thẻ chi tiết Học bổng KKHT -->
+                <VBox styleClass="card" spacing="12.0" style="-fx-border-color: #991B1B; -fx-border-width: 1.5; -fx-border-radius: 12; -fx-background-radius: 12;">
+                    
+                    <HBox alignment="CENTER_LEFT">
+                        <VBox spacing="2.0">
+                            <Label fx:id="lblDetailTitle" text="Học bổng KKHT kỳ 2026.1" style="-fx-font-size: 16px; -fx-font-weight: 800; -fx-text-fill: #991B1B;"/>
+                            <Label text="Xét tự động theo điểm kỳ này và điểm rèn luyện (Ước lượng)" style="-fx-font-size: 11px; -fx-text-fill: #64748B;"/>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblKkhtProbBadge" text="90%" style="-fx-font-size: 18px; -fx-font-weight: 900; -fx-text-fill: #059669; -fx-background-color: #D1FAE5; -fx-padding: 6 12; -fx-background-radius: 10;"/>
+                    </HBox>
+
+                    <!-- Điểm số hiện tại của sinh viên -->
+                    <HBox spacing="20.0" alignment="CENTER_LEFT" style="-fx-background-color: #F8FAFC; -fx-padding: 10; -fx-background-radius: 8;">
+                        <HBox spacing="6.0" alignment="CENTER_LEFT">
+                            <Label text="GPA:" style="-fx-font-weight: bold; -fx-text-fill: #475569;"/>
+                            <Label fx:id="lblCurrentGpa" text="3.60" style="-fx-font-size: 16px; -fx-font-weight: 800; -fx-text-fill: #1E293B;"/>
+                        </HBox>
+                        <Separator orientation="VERTICAL"/>
+                        <HBox spacing="6.0" alignment="CENTER_LEFT">
+                            <Label text="Điểm rèn luyện:" style="-fx-font-weight: bold; -fx-text-fill: #475569;"/>
+                            <Label fx:id="lblEffectiveTp" text="89" style="-fx-font-size: 16px; -fx-font-weight: 800; -fx-text-fill: #1E293B;"/>
+                        </HBox>
+                    </HBox>
+
+                    <!-- Bảng đối chiếu Loại A / B / C -->
+                    <VBox spacing="6.0">
+                        <Label text="Bảng đối chiếu tiêu chuẩn KKHT (giả định):" style="-fx-font-weight: bold; -fx-text-fill: #334155;"/>
+                        
+                        <GridPane style="-fx-background-color: white; -fx-border-color: #CBD5E1; -fx-border-radius: 8; -fx-background-radius: 8;" hgap="12" vgap="8">
+                            <padding><Insets top="10" right="14" bottom="10" left="14"/></padding>
+
+                            <Label text="Loại" GridPane.columnIndex="0" GridPane.rowIndex="0" style="-fx-font-weight: bold; -fx-text-fill: #64748B;"/>
+                            <Label text="GPA" GridPane.columnIndex="1" GridPane.rowIndex="0" style="-fx-font-weight: bold; -fx-text-fill: #64748B; -fx-alignment: CENTER;"/>
+                            <Label text="ĐRL" GridPane.columnIndex="2" GridPane.rowIndex="0" style="-fx-font-weight: bold; -fx-text-fill: #64748B; -fx-alignment: CENTER;"/>
+                            <Label text="Khả năng (Ước lượng)" GridPane.columnIndex="3" GridPane.rowIndex="0" style="-fx-font-weight: bold; -fx-text-fill: #64748B; -fx-alignment: CENTER;"/>
+
+                            <Label text="Loại A (Xuất sắc)" GridPane.columnIndex="0" GridPane.rowIndex="1" style="-fx-font-weight: 600;"/>
+                            <Label fx:id="lblCheckA_Gpa" text="✓ (≥ 3.6)" GridPane.columnIndex="1" GridPane.rowIndex="1" style="-fx-text-fill: #059669; -fx-font-weight: bold;"/>
+                            <Label fx:id="lblCheckA_Tp" text="✗ (Thiếu 1đ)" GridPane.columnIndex="2" GridPane.rowIndex="1" style="-fx-text-fill: #DC2626; -fx-font-weight: bold;"/>
+                            <Label fx:id="lblProbA" text="0%" GridPane.columnIndex="3" GridPane.rowIndex="1" style="-fx-font-weight: bold;"/>
+
+                            <Label text="Loại B (Giỏi)" GridPane.columnIndex="0" GridPane.rowIndex="2" style="-fx-font-weight: 600;"/>
+                            <Label fx:id="lblCheckB_Gpa" text="✓ (≥ 3.2)" GridPane.columnIndex="1" GridPane.rowIndex="2" style="-fx-text-fill: #059669; -fx-font-weight: bold;"/>
+                            <Label fx:id="lblCheckB_Tp" text="✓ (≥ 80)" GridPane.columnIndex="2" GridPane.rowIndex="2" style="-fx-text-fill: #059669; -fx-font-weight: bold;"/>
+                            <Label fx:id="lblProbB" text="70%" GridPane.columnIndex="3" GridPane.rowIndex="2" style="-fx-font-weight: bold; -fx-text-fill: #2563EB;"/>
+
+                            <Label text="Loại C (Khá)" GridPane.columnIndex="0" GridPane.rowIndex="3" style="-fx-font-weight: 600;"/>
+                            <Label fx:id="lblCheckC_Gpa" text="✓ (≥ 2.5)" GridPane.columnIndex="1" GridPane.rowIndex="3" style="-fx-text-fill: #059669; -fx-font-weight: bold;"/>
+                            <Label fx:id="lblCheckC_Tp" text="✓ (≥ 70)" GridPane.columnIndex="2" GridPane.rowIndex="3" style="-fx-text-fill: #059669; -fx-font-weight: bold;"/>
+                            <Label fx:id="lblProbC" text="90%" GridPane.columnIndex="3" GridPane.rowIndex="3" style="-fx-font-weight: bold; -fx-text-fill: #059669;"/>
+                        </GridPane>
+                    </VBox>
+
+                    <!-- Phần "Kết luận" tự sinh bằng lời -->
+                    <VBox spacing="6.0" style="-fx-background-color: #FEF3C7; -fx-padding: 10; -fx-background-radius: 8; -fx-border-color: #FDE68A; -fx-border-radius: 8;">
+                        <Label text="Kết luận &amp; Đánh giá (Tự sinh - Ước lượng):" style="-fx-font-weight: bold; -fx-text-fill: #92400E;"/>
+                        <Label fx:id="lblConclusion" wrapText="true"
+                               text=""
+                               style="-fx-font-size: 13px; -fx-text-fill: #78350F; -fx-line-spacing: 2;"/>
+                        <Separator/>
+                        <Label fx:id="lblActionAdvice" wrapText="true"
+                               text=""
+                               style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #B45309;"/>
+                    </VBox>
+
+                    <!-- Cấu hình cách lấy ĐRL & Hiệu chỉnh điểm chuẩn ngành -->
+                    <TitledPane text="Cấu hình nâng cao &amp; Hiệu chỉnh ước lượng" expanded="false">
+                        <VBox spacing="8.0" style="-fx-padding: 8;">
+                            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                <Label text="Cách lấy ĐRL:"/>
+                                <ComboBox fx:id="comboTpStrategy" prefWidth="240.0"/>
+                            </HBox>
+                            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                <Label text="Điểm chuẩn GPA ngành kỳ trước:"/>
+                                <TextField fx:id="txtBenchmarkGpa" text="3.40" prefWidth="60.0" style="-fx-alignment: CENTER;"/>
+                                <Label text="ĐRL:"/>
+                                <TextField fx:id="txtBenchmarkTp" text="85" prefWidth="50.0" style="-fx-alignment: CENTER;"/>
+                                <Button text="Áp dụng" styleClass="btn-secondary" onAction="#handleApplyBenchmark"/>
+                            </HBox>
+                        </VBox>
+                    </TitledPane>
+
+                </VBox>
+
+            </VBox>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+</BorderPane>

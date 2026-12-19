@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Circle?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="vn.edu.hust.hobotracking.controller.GpaCalculatorController"
+            prefWidth="560.0" prefHeight="820.0" stylesheets="@../css/styles.css">
+
+    <!-- Top Navigation & Header Bar -->
+    <top>
+        <VBox spacing="0">
+            <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="header-bar">
+                <Button fx:id="btnBack" text="&lt;" styleClass="back-button" onAction="#handleBack"/>
+                <Label text="Công cụ tính GPA" styleClass="header-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="HUST" style="-fx-text-fill: rgba(255,255,255,0.75); -fx-font-weight: bold;"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <!-- Main Content Area -->
+    <center>
+        <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-padding: 0;">
+            <VBox alignment="TOP_CENTER" style="-fx-padding: 16;">
+            <VBox spacing="14.0" maxWidth="820.0">
+
+                <!-- Semester Selector & GPA Ring Card -->
+                <VBox styleClass="card" spacing="10.0">
+                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                        <Label text="Học kỳ:" style="-fx-font-weight: bold; -fx-text-fill: #475569;"/>
+                        <ComboBox fx:id="comboSemester" prefWidth="150.0"
+                                  style="-fx-font-weight: bold; -fx-background-color: #F8FAFC; -fx-border-color: #CBD5E1; -fx-border-radius: 6;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="+ Kỳ mới" styleClass="btn-secondary" onAction="#handleAddSemester"/>
+                    </HBox>
+
+                    <!-- Circular GPA Display Ring -->
+                    <VBox alignment="CENTER" spacing="4.0" styleClass="gpa-circle-container">
+                        <StackPane>
+                            <Circle radius="62.0" styleClass="gpa-circle-ring"/>
+                            <VBox alignment="CENTER" spacing="0">
+                                <Label text="GPA KỲ" styleClass="gpa-label"/>
+                                <Label fx:id="lblGpa" text="3.60" styleClass="gpa-big-number"/>
+                                <Label fx:id="lblLetterGpa" text="Xuất sắc (A)" style="-fx-font-size: 11px; -fx-text-fill: #059669; -fx-font-weight: bold;"/>
+                            </VBox>
+                        </StackPane>
+
+                        <HBox alignment="CENTER" spacing="10.0" style="-fx-padding: 6 0 0 0;">
+                            <Label fx:id="lblCpa" text="CPA tích lũy: 3.52" styleClass="cpa-badge"/>
+                            <Label fx:id="lblTotalCredits" text="Tổng tín chỉ: 17" styleClass="cpa-badge"/>
+                        </HBox>
+
+                        <!-- Phân bố điểm chữ -->
+                        <Label fx:id="lblGradeDistribution" wrapText="true" text="Phân bố điểm: A (2), B+ (1), B (1)"
+                               style="-fx-font-size: 11px; -fx-text-fill: #475569; -fx-padding: 4 0 0 0;"/>
+                    </VBox>
+                </VBox>
+
+                <!-- Course Table Card -->
+                <VBox styleClass="card" spacing="10.0">
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="Danh sách môn học" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <TextField fx:id="txtSearchCourse" promptText="Tìm mã hoặc tên môn..." prefWidth="170.0"/>
+                    </HBox>
+
+                    <TableView fx:id="tableCourses" prefHeight="230.0">
+                        <columns>
+                            <TableColumn fx:id="colCourseName" text="Các môn học" prefWidth="185.0"/>
+                            <TableColumn fx:id="colCredits" text="TC" prefWidth="40.0" style="-fx-alignment: CENTER;"/>
+                            <TableColumn fx:id="colWeights" text="Trọng số" prefWidth="70.0" style="-fx-alignment: CENTER;"/>
+                            <TableColumn fx:id="colMidterm" text="ĐQT" prefWidth="50.0" style="-fx-alignment: CENTER; -fx-font-weight: bold;"/>
+                            <TableColumn fx:id="colFinal" text="ĐCK" prefWidth="55.0" style="-fx-alignment: CENTER; -fx-font-weight: bold; -fx-text-fill: #991B1B;"/>
+                            <TableColumn fx:id="colScore10" text="ĐHP (10)" prefWidth="60.0" style="-fx-alignment: CENTER;"/>
+                            <TableColumn fx:id="colGrade4" text="Thang 4" prefWidth="65.0" style="-fx-alignment: CENTER; -fx-font-weight: bold;"/>
+                        </columns>
+                        <placeholder>
+                            <Label text="Chưa có môn học nào trong kỳ này. Bấm 'Thêm môn' để bắt đầu."/>
+                        </placeholder>
+                    </TableView>
+
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="* Cột ĐCK có dấu (*) là điểm dự kiến" style="-fx-font-size: 11px; -fx-text-fill: #64748B; -fx-font-style: italic;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Sao chép kỳ trước" styleClass="btn-secondary" onAction="#handleCloneFromPreviousSemester"/>
+                        <Button text="+ Thêm môn" styleClass="btn-primary" onAction="#handleAddCourse"/>
+                        <Button text="Sửa" styleClass="btn-secondary" onAction="#handleEditCourse"/>
+                        <Button text="Xóa" styleClass="btn-danger" onAction="#handleDeleteCourse"/>
+                    </HBox>
+                </VBox>
+
+                <!-- Tính năng "Điểm cuối kỳ cần đạt", What-if & Kịch bản xấu -->
+                <VBox styleClass="calc-toolbox" spacing="10.0">
+                    <Label text="Công cụ dự báo điểm và mô phỏng mục tiêu" styleClass="calc-toolbox-title"/>
+                    
+                    <!-- Phần 1: Điểm cuối kỳ cần đạt theo mục tiêu GPA / Học bổng -->
+                    <VBox spacing="6.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 10;">
+                        <Label text="1. Chọn mục tiêu để tính điểm cuối kỳ tối thiểu:" style="-fx-font-weight: bold;"/>
+                        <HBox spacing="8.0" alignment="CENTER_LEFT">
+                            <ComboBox fx:id="comboTargetObjective" prefWidth="260.0"/>
+                            <Button text="Tính điểm cần đạt" styleClass="btn-primary" onAction="#handleCalculateRequiredFinalExam"/>
+                        </HBox>
+                        <Label fx:id="lblRequiredResult" wrapText="true"
+                               text="Hãy chọn mục tiêu và bấm 'Tính điểm cần đạt' để xem điểm số cần cho các môn chưa thi."
+                               style="-fx-font-size: 12px; -fx-text-fill: #1E40AF;"/>
+                    </VBox>
+
+                    <!-- Phần 2: What-if - Nếu được X điểm thì GPA bằng bao nhiêu -->
+                    <VBox spacing="6.0" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 10;">
+                        <Label text="2. Chế độ dự báo: Nếu tất cả môn chưa thi được X điểm:" style="-fx-font-weight: bold;"/>
+                        <HBox spacing="8.0" alignment="CENTER_LEFT">
+                            <Label text="Điểm CK giả định:"/>
+                            <TextField fx:id="txtHypotheticalScore" text="8.0" prefWidth="60.0" style="-fx-alignment: CENTER;"/>
+                            <Button text="Dự báo GPA" styleClass="btn-secondary" onAction="#handleSimulateWhatIf"/>
+                            <Label fx:id="lblWhatIfResult" text="" style="-fx-font-weight: bold; -fx-text-fill: #059669;"/>
+                        </HBox>
+                    </VBox>
+
+                    <!-- Phần 3: Kịch bản xấu (Prototype v2) -->
+                    <VBox spacing="6.0" style="-fx-background-color: #FFF1F2; -fx-border-color: #FECDD3; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 10;">
+                        <Label text="3. Thử kịch bản xấu (Mô phỏng rủi ro nếu bị điểm kém):" style="-fx-font-weight: bold; -fx-text-fill: #BE123C;"/>
+                        <HBox spacing="8.0" alignment="CENTER_LEFT">
+                            <ComboBox fx:id="comboWorstCaseCourse" prefWidth="190.0"/>
+                            <ComboBox fx:id="comboWorstCaseGrade" prefWidth="110.0"/>
+                            <Button text="Xem hậu quả" styleClass="btn-danger" onAction="#handleSimulateWorstCase"/>
+                        </HBox>
+                        <Label fx:id="lblWorstCaseResult" wrapText="true" text=""
+                               style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #9F1239;"/>
+                    </VBox>
+                </VBox>
+
+            </VBox>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+</BorderPane>

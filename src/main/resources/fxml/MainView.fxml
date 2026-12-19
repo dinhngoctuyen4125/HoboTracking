@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="vn.edu.hust.hobotracking.controller.MainController"
+            prefWidth="560.0" prefHeight="820.0" stylesheets="@../css/styles.css">
+
+    <!-- Header Bar -->
+    <top>
+        <VBox spacing="0">
+            <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="header-bar">
+                <Label text="HOBO TRACKING" styleClass="header-title"/>
+                <Label text="ĐHBK Hà Nội" style="-fx-text-fill: rgba(255,255,255,0.85); -fx-font-size: 12px; -fx-font-weight: bold;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <MenuButton text="Dữ liệu (SQLite)" styleClass="header-menu-btn">
+                    <items>
+                        <MenuItem text="Xem đường dẫn SQLite DB" onAction="#handleShowDbInfo"/>
+                        <MenuItem text="Xuất sao lưu JSON..." onAction="#handleExportJson"/>
+                        <MenuItem text="Nhập khôi phục JSON..." onAction="#handleImportJson"/>
+                        <SeparatorMenuItem/>
+                        <MenuItem text="Khôi phục dữ liệu mẫu mặc định" onAction="#handleResetSampleData"/>
+                    </items>
+                </MenuButton>
+            </HBox>
+        </VBox>
+    </top>
+
+    <!-- Main Content Area -->
+    <center>
+        <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-padding: 0;">
+            <VBox alignment="TOP_CENTER" style="-fx-padding: 16;">
+            <VBox spacing="14.0" maxWidth="820.0">
+
+                <!-- Thanh chọn học kỳ nhanh -->
+                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                    <Label text="Học kỳ đang xét:" style="-fx-font-weight: bold; -fx-text-fill: #475569;"/>
+                    <ComboBox fx:id="comboCurrentSemester" prefWidth="150.0"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblDbBadge" text="SQLite Offline" style="-fx-background-color: #F1F5F9; -fx-border-color: #E2E8F0; -fx-border-radius: 10; -fx-text-fill: #64748B; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 3 8; -fx-background-radius: 10;"/>
+                </HBox>
+
+                <!-- Thẻ tóm tắt trên cùng -->
+                <VBox styleClass="hero-card" spacing="14.0">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label fx:id="lblCurrentSemesterTitle" text="KỲ HIỆN TẠI: 2025.2" style="-fx-text-fill: #FECACA; -fx-font-weight: bold; -fx-font-size: 11px;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblCumulativeCredits" text="Tích lũy: 24 TC" style="-fx-text-fill: rgba(255,255,255,0.88); -fx-font-size: 11px; -fx-font-weight: bold;"/>
+                    </HBox>
+
+                    <!-- Chỉ số nhanh: GPA | CPA | ĐRL | Học bổng khả dĩ -->
+                    <GridPane hgap="12" vgap="10">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="50"/>
+                            <ColumnConstraints percentWidth="50"/>
+                        </columnConstraints>
+
+                        <VBox styleClass="hero-stat-tile" spacing="3.0" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                            <Label text="GPA KỲ" style="-fx-text-fill: rgba(255,255,255,0.80); -fx-font-size: 11px; -fx-font-weight: bold;"/>
+                            <Label fx:id="lblSummaryGpa" text="3.60" style="-fx-text-fill: white; -fx-font-size: 26px; -fx-font-weight: 900;"/>
+                        </VBox>
+
+                        <VBox styleClass="hero-stat-tile" spacing="3.0" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                            <Label text="CPA TÍCH LŨY" style="-fx-text-fill: rgba(255,255,255,0.80); -fx-font-size: 11px; -fx-font-weight: bold;"/>
+                            <Label fx:id="lblSummaryCpa" text="3.52" style="-fx-text-fill: white; -fx-font-size: 26px; -fx-font-weight: 900;"/>
+                        </VBox>
+
+                        <VBox styleClass="hero-stat-tile" spacing="3.0" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                            <Label text="ĐIỂM RÈN LUYỆN" style="-fx-text-fill: rgba(255,255,255,0.80); -fx-font-size: 11px; -fx-font-weight: bold;"/>
+                            <Label fx:id="lblSummaryTp" text="89 / 100" style="-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: 800;"/>
+                        </VBox>
+
+                        <VBox styleClass="hero-stat-tile" spacing="3.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                            <Label text="HB KHẢ DĨ NHẤT" style="-fx-text-fill: rgba(255,255,255,0.80); -fx-font-size: 11px; -fx-font-weight: bold;"/>
+                            <Label fx:id="lblSummaryScholarship" text="Loại B (~70%)" wrapText="true" style="-fx-text-fill: #FDE68A; -fx-font-size: 17px; -fx-font-weight: 800;"/>
+                        </VBox>
+                    </GridPane>
+
+                    <!-- Nhắc nhở bài tập / học bổng (tự xuống dòng, chỉ tô cam khi là cảnh báo thật) -->
+                    <HBox fx:id="alertBannerBox" alignment="TOP_LEFT" spacing="8.0" styleClass="hero-alert-neutral">
+                        <Label fx:id="lblAlertPrefix" text="Nhắc nhở:" minWidth="-Infinity" style="-fx-text-fill: rgba(255,255,255,0.88); -fx-font-size: 11px; -fx-font-weight: bold;"/>
+                        <Label fx:id="lblAlertMessage" text="Không có hạn nộp nào cận kề." wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                               style="-fx-text-fill: white; -fx-font-size: 12px; -fx-line-spacing: 2;"/>
+                        <Button text="Xem tất cả" minWidth="-Infinity" onAction="#handleShowAllNotifications"
+                                style="-fx-background-color: rgba(255,255,255,0.18); -fx-text-fill: white; -fx-font-size: 10px; -fx-font-weight: bold; -fx-padding: 3 8; -fx-background-radius: 6; -fx-cursor: hand;"/>
+                    </HBox>
+                </VBox>
+
+                <!-- Widget theo dõi nhanh -->
+                <VBox fx:id="quickWidgetCard" styleClass="card" spacing="8.0">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="TRẠNG THÁI NHANH" style="-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #64748B;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblWidgetBadge" text="AN TOÀN" style="-fx-background-color: #059669; -fx-text-fill: white; -fx-font-size: 10px; -fx-font-weight: bold; -fx-padding: 2 8; -fx-background-radius: 10;"/>
+                    </HBox>
+                    <Label fx:id="lblWidgetSummary" wrapText="true" text="GPA: 3.60 | ĐRL: 85/100 | Cơ hội cao nhất: Loại B" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #0F172A;"/>
+                </VBox>
+
+                <!-- Tiêu đề Menu 4 chức năng -->
+                <Label text="DANH MỤC TÍNH NĂNG" styleClass="section-label"/>
+
+                <!-- 4 NÚT VÀO 4 CHỨC NĂNG -->
+                <VBox spacing="10.0">
+
+                    <Button maxWidth="Infinity" styleClass="feature-card-btn" onAction="#handleOpenGpaCalculator">
+                        <graphic>
+                            <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-padding: 2 2;">
+                                <VBox spacing="4.0">
+                                    <Label text="1. Công cụ tính GPA" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0F172A;"/>
+                                    <Label text="Tính GPA, CPA, trọng số môn, điểm CK cần đạt và kịch bản xấu" wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: #64748B;"/>
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label text="&gt;" style="-fx-font-size: 16px; -fx-text-fill: #991B26; -fx-font-weight: bold;"/>
+                            </HBox>
+                        </graphic>
+                    </Button>
+
+                    <Button maxWidth="Infinity" styleClass="feature-card-btn" onAction="#handleOpenProgressTracker">
+                        <graphic>
+                            <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-padding: 2 2;">
+                                <VBox spacing="4.0">
+                                    <Label text="2. Theo dõi tiến độ môn học" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0F172A;"/>
+                                    <Label text="Đánh giá mức hiểu bài từng chương và nhắc hạn bài tập về nhà" wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: #64748B;"/>
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label text="&gt;" style="-fx-font-size: 16px; -fx-text-fill: #991B26; -fx-font-weight: bold;"/>
+                            </HBox>
+                        </graphic>
+                    </Button>
+
+                    <Button maxWidth="Infinity" styleClass="feature-card-btn" onAction="#handleOpenTrainingPoints">
+                        <graphic>
+                            <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-padding: 2 2;">
+                                <VBox spacing="4.0">
+                                    <Label text="3. Điểm rèn luyện" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0F172A;"/>
+                                    <Label text="Biểu đồ 5 tiêu chí, tự chấm điểm, gợi ý hoạt động ngoại khóa" wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: #64748B;"/>
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label text="&gt;" style="-fx-font-size: 16px; -fx-text-fill: #991B26; -fx-font-weight: bold;"/>
+                            </HBox>
+                        </graphic>
+                    </Button>
+
+                    <Button maxWidth="Infinity" styleClass="feature-card-btn" onAction="#handleOpenScholarships">
+                        <graphic>
+                            <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-padding: 2 2;">
+                                <VBox spacing="4.0">
+                                    <Label text="4. Học bổng &amp; Dự báo" style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0F172A;"/>
+                                    <Label text="Đối chiếu KKHT Loại A/B/C, checklist hồ sơ và ước lượng xác suất" wrapText="true" style="-fx-font-size: 12px; -fx-text-fill: #64748B;"/>
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label text="&gt;" style="-fx-font-size: 16px; -fx-text-fill: #991B26; -fx-font-weight: bold;"/>
+                            </HBox>
+                        </graphic>
+                    </Button>
+
+                </VBox>
+
+                <!-- Biểu đồ xu hướng GPA qua các kỳ -->
+                <VBox styleClass="card" spacing="8.0">
+                    <Label text="Xu hướng GPA qua các học kỳ" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #0F172A;"/>
+                    <LineChart fx:id="gpaTrendChart" prefHeight="200.0" legendVisible="false">
+                        <xAxis>
+                            <CategoryAxis label="Học kỳ"/>
+                        </xAxis>
+                        <yAxis>
+                            <NumberAxis label="GPA" lowerBound="0.0" upperBound="4.0" tickUnit="0.5" autoRanging="false"/>
+                        </yAxis>
+                    </LineChart>
+                </VBox>
+
+            </VBox>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+</BorderPane>

@@ -1,0 +1,16 @@
+# Build & packaging outputs
+target/
+dist/
+dependency-reduced-pom.xml
+
+# Temporary Java modernization tool artifacts
+.github/modernize/
+
+# OS & logs
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor settings
+.idea/
+.vscode/
