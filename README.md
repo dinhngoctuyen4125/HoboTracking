@@ -73,13 +73,17 @@ Kết quả nằm ở `dist\HoboTracking\HoboTracking.exe`.
 
 ### Bản PWA
 
+Dùng ngay tại <https://dinhngoctuyen4125.github.io/HoboTracking/> (tự cập nhật khi thư mục `pwa/` được push lên `main`).
+
+Để chạy trên máy:
+
 Cần một máy chủ web tĩnh bất kỳ, ví dụ với Python:
 
 ```
 python -m http.server 8080 --directory pwa
 ```
 
-Mở `http://localhost:8080`. Để cài lên điện thoại, đưa thư mục `pwa/` lên một địa chỉ HTTPS rồi chọn "Thêm vào màn hình chính".
+Mở `http://localhost:8080`. Để cài lên điện thoại, mở link ở trên rồi chọn "Thêm vào màn hình chính".
 
 ### Chạy test
 
