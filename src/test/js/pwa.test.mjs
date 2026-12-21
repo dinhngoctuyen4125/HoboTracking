@@ -28,7 +28,7 @@ function loadApp(stored = {}) {
       removeItem: (k) => store.delete(k)
     },
     document: {
-      getElementById: () => ({ style: {}, value: '', addEventListener() {} })
+      getElementById: () => ({ style: {}, value: '', classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {} })
     }
   };
   const source = ['config', 'model', 'calculation', 'storage', 'controller']
@@ -38,7 +38,8 @@ function loadApp(stored = {}) {
     this.AppController = AppController;
     this.CalculationService = CalculationService;
     this.ProbabilityEstimator = ProbabilityEstimator;
-    this.NotificationService = NotificationService;`, context);
+    this.NotificationService = NotificationService;
+    this.DEFAULT_SAMPLE_DATA = DEFAULT_SAMPLE_DATA;`, context);
   context.AppController.init();
   return context;
 }
@@ -189,9 +190,10 @@ test('nhập file sao lưu của bản desktop cho ra đúng GPA, tín chỉ và
 });
 
 test('dữ liệu desktop đã lỡ nhập từ trước được sửa lại khi mở ứng dụng', () => {
-  const sample = loadApp().AppController.data;
+  const { AppController: fresh, CalculationService: freshCalc } = loadApp();
+  const sample = fresh.data;
   const { AppController: app, CalculationService: calc } = loadApp({ hobo_tracking_pwa_data: asDesktopBackup(sample) });
-  assert.equal(calc.calculateCumulativeCredits(app.data.semesters), 29);
+  assert.equal(calc.calculateCumulativeCredits(app.data.semesters), freshCalc.calculateCumulativeCredits(sample.semesters));
   assert.equal(app.data.trainingPointStrategy, 'AVERAGE');
 });
 
@@ -226,6 +228,66 @@ test('lưu thất bại thì báo một lần, nhập JSON hoặc nạp dữ li�
   context.storageFull = true;
   app.save();
   assert.equal(alerts.length, 2);
+});
+
+test('dữ liệu mẫu của hai bản có cùng học kỳ, môn, hoạt động và nối đúng ĐRL kỳ trước', () => {
+  const { DEFAULT_SAMPLE_DATA: pwa } = loadApp();
+  const desktop = JSON.parse(readFileSync(new URL('../../src/main/resources/assets/sample_data.json', jsDir), 'utf8'));
+  const courses = (data) => data.semesters.map((s) => [s.id, s.courses.map((c) => c.code).join()]);
+  assert.equal(JSON.stringify(courses(pwa)), JSON.stringify(courses(desktop)));
+  assert.equal(pwa.semesters.length, 6);
+
+  const desktopActs = new Set(desktop.semesters.flatMap((s) => s.activities.map((a) => a.id)));
+  const pwaActs = pwa.semesters.flatMap((s) => s.activities.map((a) => a.id));
+  assert.equal(new Set(pwaActs).size, pwaActs.length);
+  assert.equal(pwaActs.filter((id) => !desktopActs.has(id)).join(), '');
+
+  for (let i = 1; i < pwa.semesters.length; i++) {
+    assert.equal(pwa.semesters[i].trainingPointPrevious, pwa.semesters[i - 1].trainingPointCurrent);
+  }
+});
+
+test('form báo lỗi nhập liệu và không đổi dữ liệu', () => {
+  const { AppController: app } = loadApp();
+  const before = JSON.stringify(app.data);
+  const submit = (open, values, message) => {
+    open();
+    assert.throws(() => app.formConfig.onSubmit(values), message);
+  };
+  submit(() => app.promptAddSemester(), { id: '2025.2' }, /đã tồn tại/);
+  submit(() => app.promptAddNewActivity(), { name: '', group: '5', points: '3', date: '', hours: '2' }, /để trống/);
+  submit(() => app.promptAddNewActivity(), { name: 'A', group: '5', points: '', date: '', hours: '2' }, /Điểm cộng/);
+  submit(() => app.promptAddScholarship(), { name: 'A', deadline: '', minGpa: '5', minTp: '80' }, /GPA/);
+  submit(() => app.promptEditScholarship('sch2'), { name: 'A', deadline: '', minGpa: '3', minTp: '' }, /ĐRL/);
+  assert.equal(JSON.stringify(app.data), before);
+});
+
+test('thêm, đổi tên, xóa học kỳ và thêm hoạt động đúng nhóm', () => {
+  const context = loadApp();
+  const { AppController: app } = context;
+  context.confirm = () => true;
+
+  app.promptAddSemester();
+  assert.equal(app.formConfig.fields[0].value, '2026.1');
+  app.formConfig.onSubmit({ id: '2026.1' });
+  assert.equal(app.data.currentSemesterId, '2026.1');
+  assert.equal(app.getCurrentSemester().trainingPointPrevious, 89);
+
+  app.promptRenameSemester();
+  app.formConfig.onSubmit({ name: 'Kỳ hè' });
+  assert.equal(app.getCurrentSemester().name, 'Kỳ hè');
+
+  app.promptAddNewActivity();
+  app.formConfig.onSubmit({ name: 'Hiến máu', group: '4', points: '4', date: '2027-01-10', hours: '2' });
+  assert.equal(app.getCurrentSemester().activities[0].criteriaGroupId, 4);
+
+  app.deleteSemester();
+  assert.equal(app.data.currentSemesterId, '2025.2');
+  assert.ok(!app.data.semesters.some((s) => s.id === '2026.1'));
+
+  app.data.semesters = [app.getCurrentSemester()];
+  app.deleteSemester();
+  assert.equal(app.data.semesters.length, 1);
 });
 
 test('service worker lưu đủ mọi file trong pwa/ để chạy offline', () => {

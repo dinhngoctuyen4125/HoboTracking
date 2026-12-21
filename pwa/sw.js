@@ -1,5 +1,5 @@
 // Service Worker for 100% Offline PWA Caching
-const CACHE_NAME = 'hobo-tracking-v8';
+const CACHE_NAME = 'hobo-tracking-v9';
 const ASSETS = [
   './',
   './index.html',

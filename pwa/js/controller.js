@@ -82,6 +82,70 @@ const AppController = {
     return previous || latestOther;
   },
 
+  // =========================================================================
+  // FORM NHẬP LIỆU DÙNG CHUNG
+  // =========================================================================
+  // fields: { name, label, type: 'text' | 'number' | 'date' | 'select', value, options, ... }
+  // onSubmit ném Error thì lỗi hiện ngay trong form và form không đóng
+  openForm(config) {
+    this.formConfig = config;
+    document.getElementById('form-modal-title').innerText = config.title;
+    document.getElementById('form-modal-error').innerText = '';
+    document.getElementById('form-modal-fields').innerHTML = config.fields.map(f => this.renderFormField(f)).join('');
+    document.getElementById('form-modal').classList.add('active');
+  },
+
+  renderFormField(f) {
+    const id = `form-field-${f.name}`;
+    const value = this.escapeHtml(f.value);
+    const attrs = ['placeholder', 'min', 'max', 'step']
+      .filter(key => f[key] !== undefined)
+      .map(key => `${key}="${this.escapeHtml(f[key])}"`)
+      .join(' ');
+    const control = f.type === 'select'
+      ? `<select id="${id}" class="form-control">${f.options.map(o =>
+          `<option value="${this.escapeHtml(o.value)}" ${String(o.value) === String(f.value) ? 'selected' : ''}>${this.escapeHtml(o.label)}</option>`
+        ).join('')}</select>`
+      : `<input type="${f.type || 'text'}" id="${id}" class="form-control" value="${value}" ${attrs}>`;
+    return `<div class="form-group"><label for="${id}">${this.escapeHtml(f.label)}</label>${control}</div>`;
+  },
+
+  submitForm(event) {
+    event?.preventDefault();
+    const { fields, onSubmit } = this.formConfig;
+    const values = Object.fromEntries(
+      fields.map(f => [f.name, String(document.getElementById(`form-field-${f.name}`).value).trim()])
+    );
+    try {
+      onSubmit(values);
+      this.closeForm();
+    } catch (e) {
+      document.getElementById('form-modal-error').innerText = e.message;
+    }
+  },
+
+  closeForm() {
+    document.getElementById('form-modal').classList.remove('active');
+  },
+
+  requireText(value, label) {
+    if (!value) throw new Error(`${label} không được để trống.`);
+    return value;
+  },
+
+  requireNumber(value, label, min, max) {
+    const number = value === '' ? NaN : Number(value);
+    if (!(number >= min && number <= max)) throw new Error(`${label} phải nằm trong khoảng ${min} - ${max}.`);
+    return number;
+  },
+
+  // Ngày theo giờ địa phương, dạng YYYY-MM-DD
+  dateAfterDays(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  },
+
   findAutoKkhtScholarship() {
     return (this.data?.scholarships || []).find(s => s.isAutoKkht) || null;
   },
@@ -182,7 +246,9 @@ const AppController = {
       return;
     }
 
-    const w = 320, h = 110, padX = 36, padY = 18;
+    // Nhiều kỳ thì nới biểu đồ ra và cho cuộn ngang, để nhãn không chồng lên nhau
+    const h = 110, padX = 36, padY = 18;
+    const w = Math.max(320, padX * 2 + (points.length - 1) * 48);
     const usableW = w - padX * 2;
     const usableH = h - padY * 2;
 
@@ -200,7 +266,7 @@ const AppController = {
     `).join('');
 
     container.innerHTML = `
-      <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
+      <svg viewBox="0 0 ${w} ${h}" style="width:${w > 320 ? `${w}px` : '100%'}; height:auto; display:block;">
         <line x1="${padX}" y1="${padY}" x2="${w - padX}" y2="${padY}" stroke="#E2E8F0" stroke-dasharray="3"/>
         <line x1="${padX}" y1="${padY + usableH / 2}" x2="${w - padX}" y2="${padY + usableH / 2}" stroke="#E2E8F0" stroke-dasharray="3"/>
         <line x1="${padX}" y1="${padY + usableH}" x2="${w - padX}" y2="${padY + usableH}" stroke="#CBD5E1"/>
@@ -208,6 +274,7 @@ const AppController = {
         ${circles}
       </svg>
     `;
+    container.scrollLeft = container.scrollWidth; // Hiện sẵn các kỳ mới nhất
   },
 
   exportJsonBackup() {
@@ -367,21 +434,60 @@ const AppController = {
     }
   },
 
+  suggestNextSemesterId() {
+    const latest = this.data.semesters.map(s => s.id).filter(id => /^\d{4}\.[12]$/.test(id)).sort().pop();
+    if (!latest) return `${new Date().getFullYear()}.1`;
+    const [year, term] = latest.split('.').map(Number);
+    return term === 1 ? `${year}.2` : `${year + 1}.1`;
+  },
+
   promptAddSemester() {
-    const id = prompt('Nhập mã học kỳ mới (VD: 2026.1):', '2026.1');
-    if (!id || !id.trim()) return;
-    const cleanId = id.trim().replace(/^kỳ\s*/i, '').trim();
-    if (!cleanId) return;
-    if (this.data.semesters.some(s => s.id.toLowerCase() === cleanId.toLowerCase())) {
-      alert('Học kỳ này đã tồn tại.');
+    this.openForm({
+      title: 'Thêm học kỳ',
+      fields: [{ name: 'id', label: 'Mã học kỳ', value: this.suggestNextSemesterId(), placeholder: 'Ví dụ: 2026.1' }],
+      onSubmit: ({ id }) => {
+        const cleanId = this.requireText(id.replace(/^kỳ\s*/i, '').trim(), 'Mã học kỳ');
+        if (this.data.semesters.some(s => s.id.toLowerCase() === cleanId.toLowerCase())) {
+          throw new Error('Học kỳ này đã tồn tại.');
+        }
+        const previous = this.findPreviousSemester(cleanId);
+        this.data.semesters.push(StorageService.normalizeSemester({
+          id: cleanId,
+          trainingPointPrevious: previous?.trainingPointCurrent
+        }));
+        this.data.semesters.sort((a, b) => a.id.localeCompare(b.id));
+        this.data.currentSemesterId = cleanId;
+        this.save();
+        this.renderGpaScreen();
+        this.renderHome();
+      }
+    });
+  },
+
+  promptRenameSemester() {
+    const sem = this.getCurrentSemester();
+    this.openForm({
+      title: 'Đổi tên học kỳ',
+      fields: [{ name: 'name', label: 'Tên hiển thị', value: sem.name }],
+      onSubmit: ({ name }) => {
+        sem.name = this.requireText(name, 'Tên học kỳ');
+        this.save();
+        this.renderGpaScreen();
+        this.renderHome();
+      }
+    });
+  },
+
+  deleteSemester() {
+    const sem = this.getCurrentSemester();
+    if (this.data.semesters.length <= 1) {
+      alert('Phải còn ít nhất một học kỳ.');
       return;
     }
-    const previous = this.findPreviousSemester(cleanId);
-    this.data.semesters.push(StorageService.normalizeSemester({
-      id: cleanId,
-      trainingPointPrevious: previous?.trainingPointCurrent
-    }));
-    this.data.currentSemesterId = cleanId;
+    if (!confirm(`Xóa "${sem.name}" cùng toàn bộ môn học và hoạt động của kỳ này? Không thể hoàn tác.`)) return;
+    this.data.semesters = this.data.semesters.filter(s => s !== sem);
+    const next = this.findPreviousSemester(sem.id) || this.data.semesters[0];
+    this.data.currentSemesterId = next.id;
     this.save();
     this.renderGpaScreen();
     this.renderHome();
@@ -657,36 +763,39 @@ const AppController = {
   },
 
   promptAddChapter(cIdx) {
-    const name = prompt('Nhập tên chương học (VD: Chương III: Không gian Euclid):');
-    if (name && name.trim()) {
-      const sem = this.getCurrentSemester();
-      if (!sem.courses[cIdx].chapters) sem.courses[cIdx].chapters = [];
-      sem.courses[cIdx].chapters.push({
-        id: 'c_' + Date.now(),
-        name: name.trim(),
-        understandingLevel: 50
-      });
-      this.save();
-      this.renderProgressScreen();
-    }
+    const course = this.getCurrentSemester().courses[cIdx];
+    this.openForm({
+      title: `Thêm chương: ${course.name}`,
+      fields: [
+        { name: 'name', label: 'Tên chương', placeholder: 'Ví dụ: Chương III: Không gian Euclid' },
+        { name: 'level', label: 'Mức hiểu bài (%)', type: 'number', value: 50, min: 0, max: 100 }
+      ],
+      onSubmit: ({ name, level }) => {
+        this.requireText(name, 'Tên chương');
+        const understandingLevel = this.requireNumber(level, 'Mức hiểu bài', 0, 100);
+        (course.chapters ??= []).push({ id: 'c_' + Date.now(), name, understandingLevel });
+        this.save();
+        this.renderProgressScreen();
+      }
+    });
   },
 
   promptAddHomework(cIdx) {
-    const title = prompt('Nhập tên bài tập về nhà:');
-    if (title && title.trim()) {
-      const due = prompt('Nhập hạn nộp (YYYY-MM-DD):', new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10));
-      const sem = this.getCurrentSemester();
-      if (!sem.courses[cIdx].homeworks) sem.courses[cIdx].homeworks = [];
-      sem.courses[cIdx].homeworks.push({
-        id: 'hw_' + Date.now(),
-        title: title.trim(),
-        dueDate: due || '',
-        completed: false
-      });
-      this.save();
-      this.renderProgressScreen();
-      this.renderHome();
-    }
+    const course = this.getCurrentSemester().courses[cIdx];
+    this.openForm({
+      title: `Thêm bài tập: ${course.name}`,
+      fields: [
+        { name: 'title', label: 'Tên bài tập', placeholder: 'Ví dụ: Hoàn thành SBT 3.4.2' },
+        { name: 'dueDate', label: 'Hạn nộp', type: 'date', value: this.dateAfterDays(2) }
+      ],
+      onSubmit: ({ title, dueDate }) => {
+        this.requireText(title, 'Tên bài tập');
+        (course.homeworks ??= []).push({ id: 'hw_' + Date.now(), title, dueDate, completed: false });
+        this.save();
+        this.renderProgressScreen();
+        this.renderHome();
+      }
+    });
   },
 
   // =========================================================================
@@ -724,7 +833,8 @@ const AppController = {
     unparticipated.sort((a, b) => (b.points / (b.estimatedHours || 1)) - (a.points / (a.estimatedHours || 1)));
 
     const sugBox = document.getElementById('tp-suggested-activities');
-    sugBox.innerHTML = unparticipated.map(act => `
+    const hiddenCount = Math.max(0, unparticipated.length - 5);
+    sugBox.innerHTML = unparticipated.slice(0, 5).map(act => `
       <div style="display:flex; align-items:center; justify-content:space-between; background:white; border:1px solid #FECACA; padding:8px 10px; border-radius:8px; margin-bottom:6px; gap:8px;">
         <div style="flex:1;">
           <div style="font-weight:700; font-size:13px; color:#1E293B;">${this.escapeHtml(act.name)}</div>
@@ -736,12 +846,18 @@ const AppController = {
         </div>
       </div>
     `).join('') || '<div style="font-size:11px; color:#64748B; font-style:italic;">Không còn hoạt động dự định nào.</div>';
+    if (hiddenCount > 0) {
+      sugBox.innerHTML += `<div style="font-size:11px; color:#64748B;">Còn ${hiddenCount} hoạt động dự định khác trong danh sách bên dưới.</div>`;
+    }
 
     const filter = document.getElementById('tp-activity-filter')?.value || 'ALL';
+    const group = document.getElementById('tp-group-filter')?.value || 'ALL';
+    const keyword = (document.getElementById('tp-activity-search')?.value || '').trim().toLowerCase();
     const filteredActs = (sem.activities || []).filter(act => {
-      if (filter === 'DONE') return act.participated;
-      if (filter === 'PLANNED') return !act.participated;
-      return true;
+      if (filter === 'DONE' && !act.participated) return false;
+      if (filter === 'PLANNED' && act.participated) return false;
+      if (group !== 'ALL' && String(act.criteriaGroupId) !== group) return false;
+      return act.name.toLowerCase().includes(keyword);
     });
 
     const allBox = document.getElementById('tp-all-activities-list');
@@ -749,7 +865,7 @@ const AppController = {
       <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; margin-bottom:6px; gap:8px;">
         <div style="flex:1;">
           <div style="font-weight:600; font-size:12px;">${this.escapeHtml(act.name)}</div>
-          <div style="font-size:11px; color:#64748B;">+${act.points}đ | ${this.escapeHtml(act.date)} | ${act.participated ? '<span style="color:#059669; font-weight:bold;">Đã tham gia</span>' : '<span style="color:#D97706;">Dự định</span>'}</div>
+          <div style="font-size:11px; color:#64748B;">+${act.points}đ | ${this.escapeHtml(RegulationsConfig.CRITERIA_GROUPS.find(g => g.id === act.criteriaGroupId)?.name)} | ${this.escapeHtml(act.date)} | ${act.participated ? '<span style="color:#059669; font-weight:bold;">Đã tham gia</span>' : '<span style="color:#D97706;">Dự định</span>'}</div>
         </div>
         <div style="display:flex; gap:6px;">
           <button class="btn btn-sm ${act.participated ? 'btn-secondary' : 'btn-success'}" onclick="AppController.toggleActivityStatus('${this.escapeHtml(act.id)}')">
@@ -758,7 +874,7 @@ const AppController = {
           <button class="btn btn-sm btn-outline" style="color:#DC2626;" onclick="AppController.deleteActivity('${this.escapeHtml(act.id)}')">Xóa</button>
         </div>
       </div>
-    `).join('') || '<div style="font-size:11px; color:#94A3B8; font-style:italic;">Không có hoạt động nào.</div>';
+    `).join('') || '<div style="font-size:11px; color:#94A3B8; font-style:italic;">Không có hoạt động nào khớp.</div>';
   },
 
   saveTrainingPointInputs() {
@@ -872,30 +988,36 @@ const AppController = {
   },
 
   promptAddNewActivity() {
-    const name = prompt('Nhập tên hoạt động ngoại khóa:');
-    if (!name || !name.trim()) return;
-    const pts = Number(prompt('Nhập điểm cộng (+):', '3')) || 3;
     const sem = this.getCurrentSemester();
-    if (!sem.activities) sem.activities = [];
-
-    const newAct = {
-      id: 'act_' + Date.now(),
-      name: name.trim(),
-      points: pts,
-      criteriaGroupId: 5,
-      criterionSubCode: 'SUB_' + Date.now(),
-      date: new Date().toISOString().slice(0, 10),
-      participated: false,
-      estimatedHours: 2
-    };
-    sem.activities.push(newAct);
-
-    if (!sem.notifications) sem.notifications = [];
-    sem.notifications.unshift(`Bổ sung hoạt động "${newAct.name}" (+${pts} điểm)`);
-
-    this.save();
-    this.renderTrainingScreen();
-    this.renderHome();
+    this.openForm({
+      title: 'Thêm hoạt động ngoại khóa',
+      fields: [
+        { name: 'name', label: 'Tên hoạt động' },
+        { name: 'group', label: 'Nhóm tiêu chí', type: 'select', value: 5,
+          options: RegulationsConfig.CRITERIA_GROUPS.map(g => ({ value: g.id, label: `${g.name} (tối đa ${g.max}đ)` })) },
+        { name: 'points', label: 'Điểm cộng', type: 'number', value: 3, min: 1, max: 100 },
+        { name: 'date', label: 'Ngày diễn ra', type: 'date', value: this.dateAfterDays(7) },
+        { name: 'hours', label: 'Số giờ dự kiến', type: 'number', value: 2, min: 1, max: 100 }
+      ],
+      onSubmit: ({ name, group, points, date, hours }) => {
+        this.requireText(name, 'Tên hoạt động');
+        const newAct = {
+          id: 'act_' + Date.now(),
+          name,
+          points: Math.round(this.requireNumber(points, 'Điểm cộng', 1, 100)),
+          criteriaGroupId: Number(group),
+          criterionSubCode: 'SUB_' + Date.now(),
+          date,
+          participated: false,
+          estimatedHours: Math.round(this.requireNumber(hours, 'Số giờ', 1, 100))
+        };
+        (sem.activities ??= []).push(newAct);
+        (sem.notifications ??= []).unshift(`Bổ sung hoạt động "${newAct.name}" (+${newAct.points} điểm)`);
+        this.save();
+        this.renderTrainingScreen();
+        this.renderHome();
+      }
+    });
   },
 
   openSelfGradingModal() {
@@ -1031,69 +1153,71 @@ const AppController = {
   },
 
   promptAddScholarshipDoc(schId) {
-    const title = prompt('Nhập tên giấy tờ cần chuẩn bị:');
-    if (!title || !title.trim()) return;
     const sch = this.data.scholarships.find(s => s.id === schId);
-    if (sch) {
-      if (!sch.documents) sch.documents = [];
-      sch.documents.push({ id: 'd_' + Date.now(), title: title.trim(), checked: false });
-      this.save();
-      this.renderScholarshipScreen();
-    }
+    if (!sch) return;
+    this.openForm({
+      title: `Thêm giấy tờ: ${sch.name}`,
+      fields: [{ name: 'title', label: 'Tên giấy tờ cần chuẩn bị' }],
+      onSubmit: ({ title }) => {
+        this.requireText(title, 'Tên giấy tờ');
+        (sch.documents ??= []).push({ id: 'd_' + Date.now(), title, checked: false });
+        this.save();
+        this.renderScholarshipScreen();
+      }
+    });
+  },
+
+  scholarshipFields(sch) {
+    return [
+      { name: 'name', label: 'Tên học bổng', value: sch.name, placeholder: 'Ví dụ: Học bổng Samsung' },
+      { name: 'deadline', label: 'Hạn nộp', value: sch.deadline, placeholder: 'Ví dụ: T8/2027' },
+      { name: 'minGpa', label: 'GPA tối thiểu (0 - 4)', type: 'number', value: sch.minGpa, min: 0, max: 4, step: 0.01 },
+      { name: 'minTp', label: 'ĐRL tối thiểu (0 - 100)', type: 'number', value: sch.minTrainingPoint, min: 0, max: 100 }
+    ];
+  },
+
+  readScholarship({ name, deadline, minGpa, minTp }) {
+    return {
+      name: this.requireText(name, 'Tên học bổng'),
+      deadline,
+      minGpa: this.requireNumber(minGpa, 'GPA tối thiểu', 0, 4),
+      minTrainingPoint: Math.round(this.requireNumber(minTp, 'ĐRL tối thiểu', 0, 100))
+    };
   },
 
   promptAddScholarship() {
-    const name = prompt('Nhập tên học bổng mới (VD: Học bổng Samsung):');
-    if (!name || !name.trim()) return;
-    const deadline = prompt('Hạn nộp (VD: T8/2026):', 'T8/2026') || 'T8/2026';
-    const minGpa = Number(prompt('GPA tối thiểu (0.0 - 4.0):', '3.2'));
-    const minTp = Number(prompt('ĐRL tối thiểu (0 - 100):', '80'));
-    try {
-      CalculationService.validateGpa(minGpa, 'GPA tối thiểu');
-      CalculationService.validateTrainingPoint(minTp, 'ĐRL tối thiểu');
-    } catch (e) {
-      alert(e.message);
-      return;
-    }
-
-    this.data.scholarships.push({
-      id: 'sch_' + Date.now(),
-      name: name.trim(),
-      deadline: deadline.trim(),
-      minGpa,
-      minTrainingPoint: Math.round(minTp),
-      description: '',
-      isAutoKkht: false,
-      documents: [
-        { id: 'd_' + Date.now(), title: 'Bảng điểm chính thức (Xin trước 7 ngày)', checked: false }
-      ]
+    this.openForm({
+      title: 'Thêm học bổng',
+      fields: this.scholarshipFields({ name: '', deadline: '', minGpa: 3.2, minTrainingPoint: 80 }),
+      onSubmit: (values) => {
+        this.data.scholarships.push({
+          id: 'sch_' + Date.now(),
+          ...this.readScholarship(values),
+          description: '',
+          isAutoKkht: false,
+          documents: [
+            { id: 'd_' + Date.now(), title: 'Bảng điểm chính thức (Xin trước 7 ngày)', checked: false }
+          ]
+        });
+        this.save();
+        this.renderScholarshipScreen();
+      }
     });
-    this.save();
-    this.renderScholarshipScreen();
   },
 
   promptEditScholarship(schId) {
     const sch = this.data.scholarships.find(s => s.id === schId);
     if (!sch) return;
-    const name = prompt('Tên học bổng:', sch.name);
-    if (!name || !name.trim()) return;
-    const deadline = prompt('Hạn nộp:', sch.deadline || '') ?? sch.deadline;
-    const minGpa = Number(prompt('GPA tối thiểu (0.0 - 4.0):', String(sch.minGpa)));
-    const minTp = Number(prompt('ĐRL tối thiểu (0 - 100):', String(sch.minTrainingPoint)));
-    try {
-      CalculationService.validateGpa(minGpa, 'GPA tối thiểu');
-      CalculationService.validateTrainingPoint(minTp, 'ĐRL tối thiểu');
-    } catch (e) {
-      alert(e.message);
-      return;
-    }
-    sch.name = name.trim();
-    sch.deadline = deadline.trim();
-    sch.minGpa = minGpa;
-    sch.minTrainingPoint = Math.round(minTp);
-    this.save();
-    this.renderScholarshipScreen();
-    this.renderHome();
+    this.openForm({
+      title: 'Sửa học bổng',
+      fields: this.scholarshipFields(sch),
+      onSubmit: (values) => {
+        Object.assign(sch, this.readScholarship(values));
+        this.save();
+        this.renderScholarshipScreen();
+        this.renderHome();
+      }
+    });
   },
 
   applyBenchmarkInputs() {
@@ -1290,6 +1414,13 @@ const AppController = {
     document.getElementById('prog-search-input')?.addEventListener('input', () => this.renderProgressScreen());
     document.getElementById('prog-filter-select')?.addEventListener('change', () => this.renderProgressScreen());
     document.getElementById('tp-activity-filter')?.addEventListener('change', () => this.renderTrainingScreen());
+    document.getElementById('tp-activity-search')?.addEventListener('input', () => this.renderTrainingScreen());
+    const groupFilter = document.getElementById('tp-group-filter');
+    if (groupFilter) {
+      groupFilter.innerHTML = '<option value="ALL">Mọi nhóm</option>' + RegulationsConfig.CRITERIA_GROUPS
+        .map(g => `<option value="${g.id}">${this.escapeHtml(g.name)}</option>`).join('');
+      groupFilter.addEventListener('change', () => this.renderTrainingScreen());
+    }
 
     document.getElementById('sch-tp-strategy-select')?.addEventListener('change', (e) => {
       this.data.trainingPointStrategy = e.target.value;

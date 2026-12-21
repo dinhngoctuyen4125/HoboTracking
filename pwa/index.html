@@ -176,7 +176,7 @@
     <!-- Biểu đồ xu hướng GPA qua các kỳ -->
     <h2 class="section-heading">Xu hướng điểm qua các kỳ</h2>
     <div class="card">
-      <div id="home-gpa-trend-chart"></div>
+      <div id="home-gpa-trend-chart" style="overflow-x:auto;"></div>
     </div>
   </div>
 
@@ -197,6 +197,10 @@
           <select id="gpa-semester-select" class="form-control" style="width:auto; padding:4px 8px; font-weight:bold;"></select>
         </div>
         <button class="btn btn-sm btn-secondary" onclick="AppController.promptAddSemester()">+ Kỳ mới</button>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:6px; margin-bottom:8px;">
+        <button class="btn btn-sm btn-outline" onclick="AppController.promptRenameSemester()">Đổi tên kỳ</button>
+        <button class="btn btn-sm btn-outline" style="color:#DC2626;" onclick="AppController.deleteSemester()">Xóa kỳ</button>
       </div>
 
       <div class="gpa-circle-wrap">
@@ -386,6 +390,10 @@
           <option value="PLANNED">Dự định</option>
         </select>
       </div>
+      <div style="display:flex; gap:6px; margin-bottom:8px;">
+        <input type="search" id="tp-activity-search" class="form-control" placeholder="Tìm hoạt động..." style="flex:1; padding:6px 10px; font-size:12px;">
+        <select id="tp-group-filter" class="form-control" style="width:150px; padding:4px; font-size:11px;"></select>
+      </div>
       <div id="tp-all-activities-list"></div>
     </div>
   </div>
@@ -480,6 +488,19 @@
 
 
 <!-- MODAL: THÊM / CHỈNH SỬA MÔN HỌC -->
+<!-- Form nhập liệu dùng chung: AppController.openForm -->
+<div id="form-modal" class="modal-overlay">
+  <form class="modal-content" novalidate onsubmit="AppController.submitForm(event)">
+    <h3 id="form-modal-title" style="font-size:16px; font-weight:800; color:#1E293B; margin-bottom:14px;"></h3>
+    <div id="form-modal-fields"></div>
+    <div id="form-modal-error" role="alert" style="color:#DC2626; font-size:12px; font-weight:700; margin-bottom:10px;"></div>
+    <div style="display:flex; gap:10px;">
+      <button type="button" class="btn btn-secondary" style="flex:1;" onclick="AppController.closeForm()">Hủy</button>
+      <button type="submit" class="btn btn-primary" style="flex:1;">Lưu</button>
+    </div>
+  </form>
+</div>
+
 <div id="course-modal" class="modal-overlay">
   <div class="modal-content">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
